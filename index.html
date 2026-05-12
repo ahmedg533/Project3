@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مصرفي الذكي - Smart Expense</title>
+    <!-- خط Cairo من Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- مكتبة Chart.js للرسوم البيانية -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- مكتبة Font Awesome للأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+    <!-- أشكال الخلفية المتحركة -->
+    <div class="bg-animation">
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+    </div>
+
+    <!-- حاوية الإشعارات -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- الحاوية الرئيسية للتطبيق -->
+    <div class="app-container">
+
+        <!-- ====== الرأس ====== -->
+        <header class="app-header glass">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="fas fa-wallet"></i>
+                </div>
+                <div>
+                    <h1>مصرفي الذكي</h1>
+                    <p class="subtitle">Smart Expense Tracker</p>
+                </div>
+            </div>
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="تبديل الوضع الداكن">
+                <i class="fas fa-moon"></i>
+                <span>Dark</span>
+            </button>
+        </header>
+
+        <!-- ====== لوحة الإحصائيات ====== -->
+        <section class="stats-grid" id="statsGrid">
+            <div class="stat-card total glass">
+                <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                <div class="stat-value" id="totalExpenses">0</div>
+                <div class="stat-label">إجمالي المصاريف</div>
+            </div>
+            <div class="stat-card remaining glass">
+                <div class="stat-icon"><i class="fas fa-piggy-bank"></i></div>
+                <div class="stat-value" id="remainingBudget">0</div>
+                <div class="stat-label">الميزانية المتبقية</div>
+            </div>
+            <div class="stat-card top-category glass">
+                <div class="stat-icon"><i class="fas fa-chart-pie"></i></div>
+                <div class="stat-value" id="topCategory">—</div>
+                <div class="stat-label">أكثر فئة صرفاً</div>
+            </div>
+            <div class="stat-card today glass">
+                <div class="stat-icon"><i class="fas fa-calendar-day"></i></div>
+                <div class="stat-value" id="todayExpenses">0</div>
+                <div class="stat-label">مصروف اليوم</div>
+            </div>
+            <div class="stat-card week glass">
+                <div class="stat-icon"><i class="fas fa-calendar-week"></i></div>
+                <div class="stat-value" id="weekExpenses">0</div>
+                <div class="stat-label">مصروف الأسبوع</div>
+            </div>
+            <div class="stat-card average glass">
+                <div class="stat-icon"><i class="fas fa-gauge-high"></i></div>
+                <div class="stat-value" id="dailyAverage">0</div>
+                <div class="stat-label">متوسط اليوم</div>
+            </div>
+            <div class="stat-card forecast glass">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-value" id="monthForecast">0</div>
+                <div class="stat-label">توقع نهاية الشهر</div>
+            </div>
+        </section>
+
+        <section class="monthly-summary glass">
+            <div class="section-title-row">
+                <h3><i class="fas fa-calendar-days" style="color: var(--accent-cyan);"></i> ملخص الفترة المختارة</h3>
+                <span class="muted-note">يتغير حسب فلتر الشهر</span>
+            </div>
+            <div class="summary-grid" id="monthlySummary"></div>
+        </section>
+
+        <!-- ====== قسم الميزانية ====== -->
+        <section class="budget-section glass" id="budgetSection">
+            <div class="budget-header">
+                <h3><i class="fas fa-bullseye" style="color: var(--accent-green);"></i> الميزانية الشهرية</h3>
+                <div class="budget-input-group">
+                    <input type="number" class="budget-input" id="budgetInput" placeholder="أدخل المبلغ..." min="0" step="100">
+                    <button class="btn-set-budget" id="btnSetBudget">
+                        <i class="fas fa-check"></i> تعيين
+                    </button>
+                </div>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%;">
+                    <span class="progress-text" id="progressText">0%</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="category-tools glass">
+            <div class="category-tool">
+                <h3><i class="fas fa-layer-group" style="color: var(--accent-blue);"></i> فئات مخصصة</h3>
+                <div class="inline-control">
+                    <input type="text" id="newCategoryInput" placeholder="مثال: صحة، دراسة، سفر">
+                    <button type="button" id="btnAddCategory"><i class="fas fa-plus"></i> إضافة فئة</button>
+                </div>
+            </div>
+            <div class="category-tool">
+                <h3><i class="fas fa-gauge-high" style="color: var(--accent-orange);"></i> حد لكل فئة</h3>
+                <div class="inline-control">
+                    <select id="limitCategory"></select>
+                    <input type="number" id="limitAmount" placeholder="الحد بالشيكل" min="0" step="10">
+                    <button type="button" id="btnSetCategoryLimit"><i class="fas fa-check"></i> حفظ الحد</button>
+                </div>
+                <div class="category-limits-list" id="categoryLimitsList"></div>
+            </div>
+        </section>
+
+        <!-- ====== الشبكة الرئيسية (نموذج + رسم بياني) ====== -->
+        <div class="main-grid">
+
+            <!-- نموذج إضافة مصروف -->
+            <section class="form-section glass">
+                <h3><i class="fas fa-plus-circle" style="color: var(--accent-blue);"></i> <span id="formTitleText">إضافة مصروف جديد</span></h3>
+                <form id="expenseForm" class="form-grid">
+                    <div class="form-group">
+                        <label for="expAmount"><i class="fas fa-dollar-sign"></i> المبلغ</label>
+                        <input type="number" id="expAmount" placeholder="0.00" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="expCategory"><i class="fas fa-tag"></i> الفئة</label>
+                        <select id="expCategory" required>
+                            <option value="">اختر الفئة...</option>
+                            <option value="طعام">🍔 طعام</option>
+                            <option value="مواصلات">🚗 مواصلات</option>
+                            <option value="فواتير">📄 فواتير</option>
+                            <option value="ترفيه">🎮 ترفيه</option>
+                            <option value="أخرى">📦 أخرى</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="expDate"><i class="fas fa-calendar-alt"></i> التاريخ</label>
+                        <input type="date" id="expDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="expDesc"><i class="fas fa-pen"></i> الوصف</label>
+                        <input type="text" id="expDesc" placeholder="وصف المصروف..." required>
+                    </div>
+                    <button type="submit" class="btn-add">
+                        <i class="fas fa-plus"></i> <span id="btnSaveExpenseText">إضافة المصروف</span>
+                    </button>
+                    <button type="button" class="btn-cancel" id="btnCancelEdit" style="display:none;">
+                        <i class="fas fa-xmark"></i> إلغاء التعديل
+                    </button>
+                </form>
+            </section>
+
+            <!-- الرسم البياني الدائري -->
+            <section class="chart-section glass">
+                <h3><i class="fas fa-chart-doughnut" style="color: var(--accent-purple);"></i> توزيع المصاريف</h3>
+                <div class="chart-tabs">
+                    <div class="chart-panel">
+                        <span class="chart-label"><i class="fas fa-chart-pie"></i> حسب الفئة</span>
+                        <div class="chart-container" id="chartContainer">
+                            <div class="no-chart-data" id="noChartData">
+                                <i class="fas fa-chart-pie" style="font-size: 2.5rem; display:block; margin-bottom:10px; opacity:0.3;"></i>
+                                أضف مصاريف لعرض الرسم البياني
+                            </div>
+                            <canvas id="expenseChart" style="display:none;"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-panel">
+                        <span class="chart-label"><i class="fas fa-chart-column"></i> حسب اليوم</span>
+                        <div class="trend-chart-container">
+                            <canvas id="dailyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ====== قسم الذكاء الاصطناعي ====== -->
+        <section class="ai-section glass" style="margin-top: 24px;">
+            <h3><i class="fas fa-robot" style="color: var(--accent-purple);"></i> مستشارك المالي الذكي</h3>
+            <div class="ai-advice-box" id="aiAdviceBox">
+                <div class="advice-icon"><i class="fas fa-wand-magic-sparkles"></i></div>
+                <p id="aiAdviceText">اضغط على الزر أدناه للحصول على نصيحة مالية مخصصة بناءً على مصاريفك الحالية 💡</p>
+            </div>
+            <button class="btn-ai" id="btnAiAdvice">
+                <i class="fas fa-brain"></i> احصل على نصيحة ذكية
+            </button>
+        </section>
+
+        <!-- ====== شريط الأدوات (بحث + فلترة + ترتيب + تصدير) ====== -->
+        <section class="toolbar glass">
+            <div class="toolbar-main">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="ابحث في المصروفات...">
+                </div>
+                <div class="toolbar-group">
+                    <button class="sort-btn primary-action" id="btnSearch" title="تطبيق البحث">
+                        <i class="fas fa-search"></i> بحث
+                    </button>
+                    <button class="sort-btn" id="btnClearSearch" title="مسح البحث والفلاتر">
+                        <i class="fas fa-rotate-left"></i> مسح
+                    </button>
+                    <button class="sort-btn" id="btnRefresh" title="تحديث القائمة">
+                        <i class="fas fa-sync-alt"></i> تحديث
+                    </button>
+                </div>
+            </div>
+            <div class="toolbar-row">
+                <div class="toolbar-group filter-group">
+                    <select id="filterCategory">
+                        <option value="الكل">كل الفئات</option>
+                        <option value="طعام">🍔 طعام</option>
+                        <option value="مواصلات">🚗 مواصلات</option>
+                        <option value="فواتير">📄 فواتير</option>
+                        <option value="ترفيه">🎮 ترفيه</option>
+                        <option value="أخرى">📦 أخرى</option>
+                    </select>
+                    <input type="month" id="monthFilter" title="فلترة حسب الشهر">
+                </div>
+                <div class="toolbar-group">
+                    <button class="sort-btn" id="sortAmount" title="ترتيب حسب المبلغ">
+                        <i class="fas fa-sort-amount-down"></i> المبلغ
+                    </button>
+                    <button class="sort-btn" id="sortDate" title="ترتيب حسب التاريخ">
+                        <i class="fas fa-calendar-check"></i> التاريخ
+                    </button>
+                </div>
+                <div class="toolbar-group export-group">
+                    <button class="btn-export" id="btnExport">
+                        <i class="fas fa-file-csv"></i> تصدير CSV
+                    </button>
+                    <button class="btn-export" id="btnExportJson">
+                        <i class="fas fa-download"></i> نسخة JSON
+                    </button>
+                    <button class="btn-export" id="btnImportJson">
+                        <i class="fas fa-upload"></i> استيراد
+                    </button>
+                    <button class="btn-danger" id="btnClearAll">
+                        <i class="fas fa-trash"></i> مسح الكل
+                    </button>
+                </div>
+            </div>
+            <input type="file" id="importJsonInput" accept="application/json" hidden>
+        </section>
+
+        <!-- ====== قائمة المصروفات ====== -->
+        <section class="expenses-section glass">
+            <h3><i class="fas fa-list-ul" style="color: var(--accent-cyan);"></i> سجل المصروفات <span id="expenseCount" style="font-size:0.8rem; color:var(--text-muted); font-weight:400;"></span></h3>
+            <div class="expenses-list" id="expensesList">
+                <div class="no-expenses" id="noExpenses">
+                    <i class="fas fa-receipt" style="display:block;"></i>
+                    <p>لا توجد مصروفات بعد. أضف أول مصروف من النموذج أعلاه!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ====== Footer ====== -->
+        <footer class="app-footer">
+            <div class="footer-card">
+                <span class="footer-badge"><i class="fas fa-code"></i></span>
+                <p>تم التطوير بواسطة <strong>أحمد</strong> و <strong>ضياء الدين</strong></p>
+            </div>
+        </footer>
+    </div>
+    <script src="js/storage.js"></script>
+    <script src="js/app-logic.js"></script>
+    <script src="js/ui-render.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
